@@ -77,8 +77,8 @@ func TestSpoofedForwardedForIsIgnored(t *testing.T) {
 	h := server(t, false)
 	w := do(h, "POST", "/v1/activities", `{"user_id":"u2","kind":"BUY"}`, "8.8.8.8, 168.95.1.1", nil)
 	res := result(t, w)
-	if res.Country != "TW" {
-		t.Fatalf("country=%q, want TW", res.Country)
+	if res.IP != "168.95.1.1" || res.Country != "TW" {
+		t.Fatalf("ip=%q country=%q, want 168.95.1.1/TW", res.IP, res.Country)
 	}
 }
 

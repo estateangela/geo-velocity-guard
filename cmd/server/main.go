@@ -72,6 +72,9 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	if h := os.Getenv("CLIENT_IP_HEADER"); h != "" {
+		ext.WithPlatformHeader(h)
+	}
 	m := metrics.New()
 	h := api.New(api.Options{
 		Service:    service.New(st, geo.Demo(), cfg, m, log),
