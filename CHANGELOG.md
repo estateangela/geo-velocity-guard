@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/estateangela/geo-velocity-guard/compare/v1.0.0...v1.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* read client IP from platform edge header on Fly.io ([487f56c](https://github.com/estateangela/geo-velocity-guard/commit/487f56c9f123de6d87423dcf300c7602b560011e))
+* read client IP from platform edge header on Fly.io ([fe96ef0](https://github.com/estateangela/geo-velocity-guard/commit/fe96ef01cc69b7ecdb6c85aee6f7d01c50c82c48))
+
 ## 1.0.0 (2026-12-10)
 
 
