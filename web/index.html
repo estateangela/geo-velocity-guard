@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>geo-velocity-guard</title>
+<meta name="description" content="Live demo: flag accounts active from too many countries in a short window.">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Live demo</p>
+    <h1>geo-velocity-guard</h1>
+    <p class="lede">A risk rule that moves an account to a <strong>gray list</strong> when it is active from
+      <strong id="threshold">3</strong> or more countries within <strong id="window">12 hours</strong>.
+      Click the countries below to simulate activity from each one.</p>
+    <p class="links">
+      <a href="https://github.com/estateangela/geo-velocity-guard">Source &amp; CI/CD pipeline on GitHub</a>
+      <span aria-hidden="true">·</span>
+      <span>version <code id="version">…</code></span>
+    </p>
+  </header>
+
+  <section class="card" aria-labelledby="you">
+    <h2 id="you">How the service sees you</h2>
+    <dl class="facts">
+      <div><dt>Your IP</dt><dd><code id="my-ip">…</code></dd></div>
+      <div><dt>Country</dt><dd id="my-country">…</dd></div>
+    </dl>
+    <p class="hint">Resolved from the header the hosting edge overwrites, not from a client-supplied
+      <code>X-Forwarded-For</code>. The demo geo table only knows a few networks, so your real IP may show “unknown”.</p>
+  </section>
+
+  <section class="card" aria-labelledby="try">
+    <div class="row">
+      <h2 id="try">Try it</h2>
+      <button type="button" id="reset" class="ghost">New demo user</button>
+    </div>
+    <p class="hint">Demo user <code id="user"></code> · action
+      <select id="kind" aria-label="Activity kind">
+        <option>LOGIN</option><option>BUY</option><option>SELL</option><option>WITHDRAW</option>
+      </select>
+    </p>
+    <div class="countries" id="countries"></div>
+
+    <div class="status" id="status" data-list="NORMAL">
+      <span class="badge" id="list">NORMAL</span>
+      <span id="progress">0 of 3 countries in window</span>
+    </div>
+    <p class="banner" id="banner" hidden></p>
+
+    <ol class="timeline" id="timeline" aria-live="polite"></ol>
+    <p class="empty" id="empty">No activity yet. The first request may take up to a minute while the free instance wakes up.</p>
+  </section>
+
+  <section class="card" aria-labelledby="why">
+    <h2 id="why">What this demo is really about</h2>
+    <ul class="notes">
+      <li><strong>Spoofed IPs.</strong> Trusting the leftmost <code>X-Forwarded-For</code> lets any client pick its country.</li>
+      <li><strong>Time zones.</strong> A timestamp stored without a zone and read in UTC+8 shifts the window by 8 hours.</li>
+      <li><strong>Concurrency.</strong> Parallel requests must produce exactly one list change (row lock, tested against real Postgres).</li>
+      <li><strong>Silent failures.</strong> Two hosting platforms put a proxy in front of the app; without checking, every user shared one IP and the rule could never fire. Both were caught on staging.</li>
+    </ul>
+  </section>
+
+  <footer>Simulated IPs are accepted only because this deployment enables <code>DEMO_SIMULATE_IP</code>.</footer>
+</main>
+</body>
+</html>

@@ -3,6 +3,8 @@
 [![CI](https://github.com/estateangela/geo-velocity-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/estateangela/geo-velocity-guard/actions/workflows/ci.yml)
 [![Deploy](https://github.com/estateangela/geo-velocity-guard/actions/workflows/deploy.yml/badge.svg)](https://github.com/estateangela/geo-velocity-guard/actions/workflows/deploy.yml)
 
+**Live demo: https://geo-velocity-guard.onrender.com** (free instance; the first load can take up to a minute while it wakes up)
+
 A small Go service that flags accounts active from **too many countries in a short window**
 (default: 3 distinct countries within 12 hours → move the user to a gray list), plus the
 test suite and delivery pipeline I would want around a rule like this in production.
@@ -48,6 +50,8 @@ flowchart LR
 | `POST` | `/v1/activities` | `{"user_id","kind"}`; kind ∈ LOGIN, BUY, SELL, WITHDRAW. `simulate_ip` accepted only when `DEMO_SIMULATE_IP=true` |
 | `GET` | `/v1/users/{id}/status` | Current list and the last 20 list changes |
 | `PUT` | `/v1/users/{id}/list` | Operator action, `Authorization: Bearer $ADMIN_TOKEN`; disabled when the token is unset |
+| `GET` | `/` | Demo page (embedded, strict CSP: same-origin script and style only) |
+| `GET` | `/v1/whoami` | The caller's IP and country as the service resolves them, plus rule settings |
 | `GET` | `/healthz`, `/readyz`, `/version`, `/metrics` | Liveness, DB readiness, build version, Prometheus counters |
 
 ```bash
