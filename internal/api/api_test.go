@@ -120,3 +120,43 @@ func result(t *testing.T, w *httptest.ResponseRecorder) service.Result {
 	}
 	return res
 }
+
+func TestDemoPage(t *testing.T) {
+	h := server(t, true)
+	w := do(h, "GET", "/", "", "", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "<title>geo-velocity-guard</title>") {
+		t.Fatalf("index: %d %.200s", w.Code, w.Body)
+	}
+	if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'self'") {
+		t.Fatalf("csp: %q", csp)
+	}
+	for _, p := range []string{"/static/app.js", "/static/style.css"} {
+		if w := do(h, "GET", p, "", "", nil); w.Code != 200 || w.Body.Len() == 0 {
+			t.Errorf("%s: %d", p, w.Code)
+		}
+	}
+	if w := do(h, "GET", "/nope", "", "", nil); w.Code != 404 {
+		t.Errorf("unknown path: %d", w.Code)
+	}
+	if w := do(h, "GET", "/static/", "", "", nil); w.Code == 200 && strings.Contains(w.Body.String(), "<a href") {
+		t.Errorf("static directory listing is exposed")
+	}
+}
+
+func TestWhoami(t *testing.T) {
+	w := do(server(t, true), "GET", "/v1/whoami", "", "168.95.1.1", nil)
+	var got struct {
+		IP, Country string
+		SimulateIP  bool `json:"simulate_ip"`
+		Rule        struct {
+			Threshold   int
+			WindowHuman string `json:"window_human"`
+		}
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.IP != "168.95.1.1" || got.Country != "TW" || !got.SimulateIP || got.Rule.Threshold != 3 || got.Rule.WindowHuman != "12 hours" {
+		t.Fatalf("%+v", got)
+	}
+}

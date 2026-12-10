@@ -3,6 +3,8 @@
 [![CI](https://github.com/estateangela/geo-velocity-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/estateangela/geo-velocity-guard/actions/workflows/ci.yml)
 [![Deploy](https://github.com/estateangela/geo-velocity-guard/actions/workflows/deploy.yml/badge.svg)](https://github.com/estateangela/geo-velocity-guard/actions/workflows/deploy.yml)
 
+**Live demo: https://geo-velocity-guard.onrender.com** (free instance; the first load can take up to a minute while it wakes up)
+
 A small Go service that flags accounts active from **too many countries in a short window**
 (default: 3 distinct countries within 12 hours → move the user to a gray list), plus the
 test suite and delivery pipeline I would want around a rule like this in production.
@@ -48,6 +50,8 @@ flowchart LR
 | `POST` | `/v1/activities` | `{"user_id","kind"}`; kind ∈ LOGIN, BUY, SELL, WITHDRAW. `simulate_ip` accepted only when `DEMO_SIMULATE_IP=true` |
 | `GET` | `/v1/users/{id}/status` | Current list and the last 20 list changes |
 | `PUT` | `/v1/users/{id}/list` | Operator action, `Authorization: Bearer $ADMIN_TOKEN`; disabled when the token is unset |
+| `GET` | `/` | Demo page (embedded, strict CSP: same-origin script and style only) |
+| `GET` | `/v1/whoami` | The caller's IP and country as the service resolves them, plus rule settings |
 | `GET` | `/healthz`, `/readyz`, `/version`, `/metrics` | Liveness, DB readiness, build version, Prometheus counters |
 
 ```bash
@@ -108,7 +112,7 @@ flowchart LR
 | Piece | Service | Notes |
 |---|---|---|
 | App | [Render](https://render.com) free web services, declared in [`render.yaml`](render.yaml) | Sleeps after ~15 min idle; the first request can take up to a minute |
-| Database | [Neon](https://neon.tech) Postgres | One project, two branches: `main` (production) and `staging` |
+| Database | [Neon](https://neon.tech) Postgres | One project, two branches: `production` (default) and `staging` |
 | Images | GitHub Container Registry | Built once per commit, promoted unchanged |
 
 Deploys go through each Render service's **deploy hook** with `imgURL=<the tested image>`;
@@ -117,8 +121,9 @@ waits for the service to wake up and for `/version` to report the new commit bef
 
 #### Setting it up
 
-1. Neon: create a project, then a branch named `staging`; copy both connection strings.
-2. Render: **New → Blueprint** → this repo. Paste the Neon `staging` / `main` connection
+1. Neon: create a project (its default branch is `production`), then a branch named `staging`
+   (`neon branches create --name staging`); copy both connection strings.
+2. Render: **New → Blueprint** → this repo. Paste the Neon `staging` / `production` connection
    strings as `DATABASE_URL` when prompted.
 3. Each Render service → Settings → **Deploy Hook**: copy the URL into the GitHub
    environment secret `RENDER_DEPLOY_HOOK` (`staging` and `production` environments).

@@ -5,15 +5,19 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/estateangela/geo-velocity-guard/internal/clientip"
 	"github.com/estateangela/geo-velocity-guard/internal/metrics"
 	"github.com/estateangela/geo-velocity-guard/internal/service"
 	"github.com/estateangela/geo-velocity-guard/internal/store"
+	"github.com/estateangela/geo-velocity-guard/web"
 )
 
 type Options struct {
@@ -45,7 +49,52 @@ func New(o Options) http.Handler {
 	mux.HandleFunc("POST /v1/activities", o.recordActivity)
 	mux.HandleFunc("GET /v1/users/{id}/status", o.status)
 	mux.HandleFunc("PUT /v1/users/{id}/list", o.setList)
-	return logRequests(o.Log, mux)
+	mux.HandleFunc("GET /v1/whoami", o.whoami)
+
+	static, _ := fs.Sub(web.FS, "static")
+	files := http.StripPrefix("/static/", http.FileServerFS(static))
+	mux.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/") { // no directory listings
+			http.NotFound(w, r)
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, web.FS, "index.html")
+	})
+	return securityHeaders(logRequests(o.Log, mux))
+}
+
+// whoami reports how the service sees the caller, plus the rule settings the
+// demo page needs.
+func (o Options) whoami(w http.ResponseWriter, r *http.Request) {
+	ip := o.ClientIP.ClientIP(r)
+	country, err := o.Service.Geo.Country(r.Context(), ip)
+	if err != nil {
+		country = ""
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ip":          ip.String(),
+		"country":     country,
+		"version":     o.Version,
+		"simulate_ip": o.SimulateIP,
+		"rule": map[string]any{
+			"window":       o.Service.Rule.Window.String(),
+			"window_human": humanDuration(o.Service.Rule.Window),
+			"threshold":    o.Service.Rule.Threshold,
+		},
+	})
+}
+
+func humanDuration(d time.Duration) string {
+	if d%time.Hour == 0 {
+		if h := int(d / time.Hour); h != 1 {
+			return fmt.Sprintf("%d hours", h)
+		}
+		return "1 hour"
+	}
+	return d.String()
 }
 
 type activityReq struct {
@@ -154,6 +203,18 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func writeErr(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+// securityHeaders applies a strict policy: the demo page loads only its own
+// script and stylesheet, so nothing inline or third-party is allowed.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }
 
 type statusRecorder struct {
