@@ -3,6 +3,16 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    # Backfill: give an existing release's image its semver tag.
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.2.0
+        required: true
+      latest:
+        description: Also move the "latest" tag
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -11,6 +21,7 @@ permissions:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       created: ${{ steps.rp.outputs.release_created }}
@@ -24,21 +35,39 @@ jobs:
   tag-image:
     # Give the already-deployed image its semver tag instead of rebuilding.
     needs: release-please
-    if: needs.release-please.outputs.created == 'true' && vars.DEPLOY_ENABLED == 'true'
+    if: >-
+      always() && vars.DEPLOY_ENABLED == 'true' &&
+      (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag }}
+      MOVE_LATEST: ${{ github.event_name == 'workflow_dispatch' && inputs.latest || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # need history to find the commit that produced the image
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - run: |
+      - name: Tag image
+        run: |
           repo=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          sha=$(git rev-parse --short HEAD)
-          for _ in $(seq 1 30); do
-            docker buildx imagetools inspect "$repo:$sha" >/dev/null 2>&1 && break
-            sleep 20
+          git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" >/dev/null || { echo "::error::unknown tag $TAG"; exit 1; }
+          # A release commit usually only touches CHANGELOG.md, which deploy.yml
+          # ignores, so no image exists for it. Use the newest main commit
+          # (first-parent, like pushes to main) that deploy.yml would build.
+          sha=$(git log --first-parent -1 --format=%H "$TAG" -- . \
+                ':(exclude,glob)**/*.md' ':(exclude,glob)docs/**')
+          short=$(git rev-parse --short=7 "$sha")
+          echo "release $TAG -> image $repo:$short"
+          for _ in $(seq 1 20); do # the image may still be building
+            docker buildx imagetools inspect "$repo:$short" >/dev/null 2>&1 && break
+            sleep 15
           done
-          docker buildx imagetools create -t "$repo:${{ needs.release-please.outputs.tag }}" -t "$repo:latest" "$repo:$sha"
+          tags=(-t "$repo:$TAG")
+          [ "$MOVE_LATEST" = "true" ] && tags+=(-t "$repo:latest")
+          docker buildx imagetools create "${tags[@]}" "$repo:$short"
+          echo "### Tagged \`$repo:$short\` as $TAG" >> "$GITHUB_STEP_SUMMARY"
