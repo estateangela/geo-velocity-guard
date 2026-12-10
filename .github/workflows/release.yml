@@ -37,7 +37,7 @@ jobs:
       - run: |
           repo=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           sha=$(git rev-parse --short HEAD)
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             docker buildx imagetools inspect "$repo:$sha" >/dev/null 2>&1 && break
             sleep 20
           done
