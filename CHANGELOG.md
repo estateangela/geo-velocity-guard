@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/estateangela/geo-velocity-guard/compare/v1.1.0...v1.1.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deploy:** read client IP from True-Client-IP on Render ([085b171](https://github.com/estateangela/geo-velocity-guard/commit/085b1710b61db6a84a02f921a07dd2cc5da52f5d))
+* **deploy:** read client IP from True-Client-IP on Render ([7a92fa7](https://github.com/estateangela/geo-velocity-guard/commit/7a92fa74c43a15dfccc16538d46e54b09b61a93f))
+
 ## [1.1.0](https://github.com/estateangela/geo-velocity-guard/compare/v1.0.1...v1.1.0) (2026-12-10)
 
 
