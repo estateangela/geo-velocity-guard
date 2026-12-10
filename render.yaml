@@ -18,6 +18,11 @@ services:
         sync: false
       - key: DEMO_SIMULATE_IP
         value: "true"
+      # Requests reach the app from a local proxy (::1), and Render appends to
+      # rather than resets X-Forwarded-For. Render's edge is Cloudflare, which
+      # overwrites True-Client-IP on every request.
+      - key: CLIENT_IP_HEADER
+        value: True-Client-IP
 
   - type: web
     name: geo-velocity-guard
@@ -33,3 +38,5 @@ services:
         sync: false
       - key: DEMO_SIMULATE_IP
         value: "true" # public demo; turn off for anything real
+      - key: CLIENT_IP_HEADER
+        value: True-Client-IP
