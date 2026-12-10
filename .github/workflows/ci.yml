@@ -18,7 +18,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
       - uses: golangci/golangci-lint-action@v8
@@ -27,7 +27,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
       - name: Test (race + coverage)
@@ -49,7 +49,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U gvg" --health-interval 2s --health-retries 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
       - name: Postgres tests (row locking, release window)
@@ -61,7 +61,7 @@ jobs:
   vuln:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [unit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start stack
         run: docker compose up -d --build --wait
       - name: Smoke test

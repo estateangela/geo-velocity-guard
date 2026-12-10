@@ -30,7 +30,7 @@ jobs:
       ref: ${{ steps.meta.outputs.ref }}
       version: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: meta
         run: |
           repo=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
@@ -61,7 +61,7 @@ jobs:
       name: staging
       url: ${{ vars.STAGING_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       - name: Deploy
         env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
@@ -78,7 +78,7 @@ jobs:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
       - name: Deploy
         env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
