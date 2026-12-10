@@ -81,6 +81,7 @@ Configuration (env): `PORT`, `DATABASE_URL`, `TRUSTED_PROXIES` (comma-separated 
 | Container + smoke test | `scripts/smoke.sh` on the compose stack | every PR |
 | Smoke test on the deployed version | staging, then production | every deploy |
 | Dependency vulnerabilities + staging health | `nightly.yml` | daily, opens an issue on failure |
+| Workflow lint + SHA pinning | `ci.yml` → `workflows` | every PR |
 
 ## Delivery pipeline
 
@@ -98,6 +99,7 @@ flowchart LR
 - **Main is never deployed untested.** `deploy.yml` calls `ci.yml` as a reusable workflow.
 - **Conventional commits** drive versioning and the changelog via release-please.
 - **Dependabot** keeps Go modules, Actions and the base image current.
+- **Actions are pinned to commit SHAs** (tags can be moved by whoever controls the upstream repo); a CI job rejects unpinned `uses:` and runs actionlint.
 
 ### Enabling deployment (Fly.io)
 
