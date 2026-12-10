@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/estateangela/geo-velocity-guard/compare/v1.0.1...v1.1.0) (2026-12-10)
+
+
+### Features
+
+* **deploy:** move hosting to Render + Neon free tiers ([194a0f2](https://github.com/estateangela/geo-velocity-guard/commit/194a0f2166322fe0a77767efb3f3eb0e6aa42383))
+* **deploy:** move hosting to Render + Neon free tiers ([81f888c](https://github.com/estateangela/geo-velocity-guard/commit/81f888ce8c83ad1635c3484faaf56f62c9b282ba))
+
 ## [1.0.1](https://github.com/estateangela/geo-velocity-guard/compare/v1.0.0...v1.0.1) (2026-12-10)
 
 
