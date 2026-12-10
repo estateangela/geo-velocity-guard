@@ -29,7 +29,7 @@ services:
     healthCheckPath: /readyz
     autoDeploy: false
     envVars:
-      - key: DATABASE_URL # Neon "main" branch connection string
+      - key: DATABASE_URL # Neon "production" branch connection string
         sync: false
       - key: DEMO_SIMULATE_IP
         value: "true" # public demo; turn off for anything real
