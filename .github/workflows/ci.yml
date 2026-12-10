@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call: # reused by deploy.yml so main is never deployed untested
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GO_VERSION: "1.26.x"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
+      - uses: golangci/golangci-lint-action@v8
+        with: { version: latest }
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
+      - name: Test (race + coverage)
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Coverage summary
+        run: |
+          total=$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}')
+          echo "### Unit test coverage: $total" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage.out }
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: gvg, POSTGRES_PASSWORD: gvg, POSTGRES_DB: gvg }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gvg" --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
+      - name: Postgres tests (row locking, release window)
+        env:
+          TEST_DATABASE_URL: postgres://gvg:gvg@localhost:5432/gvg?sslmode=disable
+        # -count=5 repeats the concurrency test to catch flaky locking.
+        run: go test -race -count=5 -run Postgres -v ./internal/service/
+
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}", check-latest: true }
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  e2e:
+    # Builds the real image and runs the smoke test against the compose stack,
+    # the same script that gates staging and production.
+    runs-on: ubuntu-latest
+    needs: [unit]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: ./scripts/smoke.sh http://localhost:8080
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

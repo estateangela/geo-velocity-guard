@@ -1,0 +1,24 @@
+# Local stack: docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gvg
+      POSTGRES_PASSWORD: gvg
+      POSTGRES_DB: gvg
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gvg"]
+      interval: 2s
+      retries: 15
+  app:
+    build: .
+    image: geo-velocity-guard:local
+    environment:
+      DATABASE_URL: postgres://gvg:gvg@db:5432/gvg?sslmode=disable
+      DEMO_SIMULATE_IP: "true"
+      ADMIN_TOKEN: local-admin
+    ports: ["8080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy

@@ -1,0 +1,30 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 03:00 Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26.x", check-latest: true }
+      - name: New vulnerabilities since last release
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Staging still healthy
+        if: vars.STAGING_URL != ''
+        run: ./scripts/smoke.sh "${{ vars.STAGING_URL }}"
+      - name: Open an issue on failure
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh issue create --title "Nightly check failed $(date -u +%F)" \
+            --body "See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --label nightly-failure || true
