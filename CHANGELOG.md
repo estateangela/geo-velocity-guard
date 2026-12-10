@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/estateangela/geo-velocity-guard/compare/v1.1.1...v1.2.0) (2026-12-10)
+
+
+### Features
+
+* interactive demo page at / ([12f1a13](https://github.com/estateangela/geo-velocity-guard/commit/12f1a13e569c763d687688167cb519ba6208cd32))
+* interactive demo page at / ([66d4e88](https://github.com/estateangela/geo-velocity-guard/commit/66d4e8899936958ce1c289d15177f5ea93061fdb))
+
 ## [1.1.1](https://github.com/estateangela/geo-velocity-guard/compare/v1.1.0...v1.1.1) (2026-12-10)
 
 
