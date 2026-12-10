@@ -1,0 +1,35 @@
+# Render Blueprint: both environments as code. Create them once with
+# Dashboard -> New -> Blueprint -> this repo. Deploys are then triggered by
+# GitHub Actions through each service's deploy hook, always with an image that
+# CI already built and tested (autoDeploy is off so Render never deploys on
+# its own).
+services:
+  - type: web
+    name: geo-velocity-guard-staging
+    runtime: image
+    image:
+      url: ghcr.io/estateangela/geo-velocity-guard:main
+    plan: free
+    region: singapore
+    healthCheckPath: /readyz
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL # Neon "staging" branch connection string
+        sync: false
+      - key: DEMO_SIMULATE_IP
+        value: "true"
+
+  - type: web
+    name: geo-velocity-guard
+    runtime: image
+    image:
+      url: ghcr.io/estateangela/geo-velocity-guard:main
+    plan: free
+    region: singapore
+    healthCheckPath: /readyz
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL # Neon "main" branch connection string
+        sync: false
+      - key: DEMO_SIMULATE_IP
+        value: "true" # public demo; turn off for anything real

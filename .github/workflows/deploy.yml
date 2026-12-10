@@ -1,6 +1,7 @@
 name: Deploy
 
 # main -> CI -> build image once -> staging -> smoke -> (approval) -> production -> smoke
+# Hosting: Render (free web services, render.yaml) + Neon Postgres (main / staging branches).
 # The same image digest is promoted; production never gets a fresh build.
 on:
   push:
@@ -64,10 +65,15 @@ jobs:
       url: ${{ vars.STAGING_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - name: Deploy
-        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
-        run: flyctl deploy -c deploy/fly.staging.toml --app "${{ vars.FLY_APP }}" --image "${{ needs.image.outputs.ref }}" --ha=false
+        # Render's deploy hook accepts the exact image to run, so the image CI
+        # built and tested is the one that goes live.
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          IMAGE: ${{ needs.image.outputs.ref }}
+        run: |
+          img=$(jq -rn --arg v "$IMAGE" '$v|@uri')
+          curl -fsS -X POST "$HOOK&imgURL=$img" -o /dev/null
       - name: Smoke
         run: ./scripts/smoke.sh "${{ vars.STAGING_URL }}" "${{ needs.image.outputs.version }}"
 
@@ -81,9 +87,14 @@ jobs:
       url: ${{ vars.PRODUCTION_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - name: Deploy
-        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
-        run: flyctl deploy -c deploy/fly.production.toml --app "${{ vars.FLY_APP }}" --image "${{ needs.image.outputs.ref }}" --ha=false
+        # Render's deploy hook accepts the exact image to run, so the image CI
+        # built and tested is the one that goes live.
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          IMAGE: ${{ needs.image.outputs.ref }}
+        run: |
+          img=$(jq -rn --arg v "$IMAGE" '$v|@uri')
+          curl -fsS -X POST "$HOOK&imgURL=$img" -o /dev/null
       - name: Smoke
         run: ./scripts/smoke.sh "${{ vars.PRODUCTION_URL }}" "${{ needs.image.outputs.version }}"
