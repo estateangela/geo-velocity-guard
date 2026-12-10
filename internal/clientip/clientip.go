@@ -17,6 +17,16 @@ import (
 // Extractor resolves client IPs given a set of trusted proxy networks.
 type Extractor struct {
 	trusted []netip.Prefix
+	header  string
+}
+
+// WithPlatformHeader makes the extractor read the client IP from a single
+// header that the hosting platform's edge always overwrites (Fly-Client-IP,
+// CF-Connecting-IP, ...). Only use it when every request is guaranteed to pass
+// through that edge; otherwise clients can set the header themselves.
+func (e *Extractor) WithPlatformHeader(name string) *Extractor {
+	e.header = http.CanonicalHeaderKey(strings.TrimSpace(name))
+	return e
 }
 
 // New builds an Extractor. trustedCIDRs lists the networks of proxies we
@@ -51,6 +61,16 @@ func (e *Extractor) isTrusted(a netip.Addr) bool {
 // ClientIP returns the client address for r. It never returns an address
 // that the client could have injected unless every hop is untrusted.
 func (e *Extractor) ClientIP(r *http.Request) netip.Addr {
+	if e.header != "" {
+		// Exactly one value is expected; anything else means the edge did
+		// not set it and we fall back to the connection address.
+		if v := r.Header.Values(e.header); len(v) == 1 {
+			if a, err := netip.ParseAddr(strings.TrimSpace(v[0])); err == nil {
+				return a.Unmap()
+			}
+		}
+		return parseRemote(r.RemoteAddr)
+	}
 	remote := parseRemote(r.RemoteAddr)
 	if !remote.IsValid() || !e.isTrusted(remote) {
 		// Direct connection from an untrusted peer: the header is attacker-controlled.

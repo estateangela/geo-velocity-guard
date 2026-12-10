@@ -19,6 +19,7 @@ The rule itself is ~50 lines. The interesting part is everything that makes such
 | **Concurrent** requests for the same user | Two transactions both see "not listed yet" and both write a list change | `SELECT … FOR UPDATE` on a per-user row created with `INSERT … ON CONFLICT DO NOTHING`; the concurrency test runs 5× against real Postgres in CI |
 | Geo database outage | Lookups fail, every activity has "no country", the rule quietly stops working | Fails open for the user but increments `gvg_geo_lookup_failures_total` and logs a warning, so it can alert |
 | Operator clears a user, old activity re-triggers immediately | Same evidence lists the user again seconds later | The window restarts at the last **human** release; releases by `system` don't count |
+| Wrong proxy assumption in production | Every request appears to come from the platform's edge IP; all users share one "location" and the rule never fires — with no error anywhere | Found on the first staging deploy: the response echoes the resolved `ip`, and the Fly config reads `Fly-Client-IP` instead of a guessed CIDR list |
 | Off-by-one at the window edge | Flaky or wrong decisions around exactly 12h | Table tests at 12h10m (outside), 11h50m (inside), exactly 12h (inside) |
 
 ## Architecture
@@ -66,7 +67,8 @@ make test-integration   # needs `docker compose up -d db`
 make smoke          # the same smoke test that gates deployments
 ```
 
-Configuration (env): `PORT`, `DATABASE_URL`, `TRUSTED_PROXIES` (comma-separated CIDRs),
+Configuration (env): `PORT`, `DATABASE_URL`, `TRUSTED_PROXIES` (comma-separated CIDRs), `CLIENT_IP_HEADER`
+(e.g. `Fly-Client-IP`, `CF-Connecting-IP`; only when the platform edge always overwrites it),
 `ADMIN_TOKEN`, `DEMO_SIMULATE_IP`, `RULE_WINDOW` (e.g. `12h`), `RULE_THRESHOLD`.
 
 ## Testing strategy

@@ -48,6 +48,7 @@ func New(s store.Store, g geo.Resolver, r rule.Config, m *metrics.Registry, l *s
 }
 
 type Result struct {
+	IP          string     `json:"ip"`
 	Country     string     `json:"country"`
 	Countries   []string   `json:"countries_in_window"`
 	WindowStart time.Time  `json:"window_start"`
@@ -85,7 +86,7 @@ func (s *Service) Record(ctx context.Context, userID, kind string, ip netip.Addr
 		if err := tx.InsertActivity(ctx, store.Activity{UserID: userID, Kind: kind, IP: ip, Country: country, At: now}); err != nil {
 			return err
 		}
-		res = Result{Country: country, Countries: d.Countries, WindowStart: d.WindowStart, List: u.List}
+		res = Result{IP: ip.String(), Country: country, Countries: d.Countries, WindowStart: d.WindowStart, List: u.List}
 		if d.Trigger && u.List == store.Normal {
 			if err := tx.SetList(ctx, userID, store.Gray, store.SystemOperator, Memo, now); err != nil {
 				return err

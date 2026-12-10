@@ -55,3 +55,31 @@ func TestNewRejectsBadCIDR(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestPlatformHeader(t *testing.T) {
+	e, _ := New(nil)
+	e.WithPlatformHeader("fly-client-ip")
+	cases := []struct {
+		name string
+		vals []string
+		want string
+	}{
+		{"edge sets header", []string{"203.0.113.50"}, "203.0.113.50"},
+		{"header missing", nil, "198.51.100.9"},
+		{"duplicated header", []string{"8.8.8.8", "203.0.113.50"}, "198.51.100.9"},
+		{"garbage", []string{"nope"}, "198.51.100.9"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := httptest.NewRequest("GET", "/", nil)
+			r.RemoteAddr = "198.51.100.9:443"
+			r.Header.Set("X-Forwarded-For", "1.1.1.1")
+			for _, v := range c.vals {
+				r.Header.Add("Fly-Client-IP", v)
+			}
+			if got := e.ClientIP(r).String(); got != c.want {
+				t.Fatalf("got %s, want %s", got, c.want)
+			}
+		})
+	}
+}
