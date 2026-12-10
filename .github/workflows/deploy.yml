@@ -35,7 +35,7 @@ jobs:
       - id: meta
         run: |
           repo=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          version=$(git rev-parse --short HEAD)
+          version=$(git rev-parse --short=7 HEAD)
           {
             echo "repo=$repo"
             echo "version=$version"
