@@ -112,7 +112,7 @@ flowchart LR
 | Piece | Service | Notes |
 |---|---|---|
 | App | [Render](https://render.com) free web services, declared in [`render.yaml`](render.yaml) | Sleeps after ~15 min idle; the first request can take up to a minute |
-| Database | [Neon](https://neon.tech) Postgres | One project, two branches: `main` (production) and `staging` |
+| Database | [Neon](https://neon.tech) Postgres | One project, two branches: `production` (default) and `staging` |
 | Images | GitHub Container Registry | Built once per commit, promoted unchanged |
 
 Deploys go through each Render service's **deploy hook** with `imgURL=<the tested image>`;
@@ -121,8 +121,9 @@ waits for the service to wake up and for `/version` to report the new commit bef
 
 #### Setting it up
 
-1. Neon: create a project, then a branch named `staging`; copy both connection strings.
-2. Render: **New → Blueprint** → this repo. Paste the Neon `staging` / `main` connection
+1. Neon: create a project (its default branch is `production`), then a branch named `staging`
+   (`neon branches create --name staging`); copy both connection strings.
+2. Render: **New → Blueprint** → this repo. Paste the Neon `staging` / `production` connection
    strings as `DATABASE_URL` when prompted.
 3. Each Render service → Settings → **Deploy Hook**: copy the URL into the GitHub
    environment secret `RENDER_DEPLOY_HOOK` (`staging` and `production` environments).
