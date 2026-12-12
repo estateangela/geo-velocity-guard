@@ -65,15 +65,15 @@ jobs:
       url: ${{ vars.STAGING_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Deploy
-        # Render's deploy hook accepts the exact image to run, so the image CI
-        # built and tested is the one that goes live.
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-          IMAGE: ${{ needs.image.outputs.ref }}
-        run: |
-          img=$(jq -rn --arg v "$IMAGE" '$v|@uri')
-          curl -fsS -X POST "$HOOK&imgURL=$img" -o /dev/null
+      - name: Deploy and wait for the new version
+        # Pins the image CI built and tested, then waits until the service
+        # itself reports that commit (cold starts included) before smoke tests.
+        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # main
+        with:
+          url: ${{ vars.STAGING_URL }}
+          deploy-hook: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          image: ${{ needs.image.outputs.ref }}
+          expected-version: ${{ needs.image.outputs.version }}
       - name: Smoke
         run: ./scripts/smoke.sh "${{ vars.STAGING_URL }}" "${{ needs.image.outputs.version }}"
 
@@ -87,14 +87,14 @@ jobs:
       url: ${{ vars.PRODUCTION_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Deploy
-        # Render's deploy hook accepts the exact image to run, so the image CI
-        # built and tested is the one that goes live.
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-          IMAGE: ${{ needs.image.outputs.ref }}
-        run: |
-          img=$(jq -rn --arg v "$IMAGE" '$v|@uri')
-          curl -fsS -X POST "$HOOK&imgURL=$img" -o /dev/null
+      - name: Deploy and wait for the new version
+        # Pins the image CI built and tested, then waits until the service
+        # itself reports that commit (cold starts included) before smoke tests.
+        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # main
+        with:
+          url: ${{ vars.PRODUCTION_URL }}
+          deploy-hook: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          image: ${{ needs.image.outputs.ref }}
+          expected-version: ${{ needs.image.outputs.version }}
       - name: Smoke
         run: ./scripts/smoke.sh "${{ vars.PRODUCTION_URL }}" "${{ needs.image.outputs.version }}"
