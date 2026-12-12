@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/estateangela/geo-velocity-guard/compare/v1.2.1...v1.2.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** honour latest=false when backfilling release image tags ([b01a5a8](https://github.com/estateangela/geo-velocity-guard/commit/b01a5a844654dbf5e7da0d95bd031514bd510fea))
+* **ci:** honour latest=false when backfilling release image tags ([64ef5e4](https://github.com/estateangela/geo-velocity-guard/commit/64ef5e4992c45c500c1840d04bb4c2ec7dc2043e))
+
 ## [1.2.1](https://github.com/estateangela/geo-velocity-guard/compare/v1.2.0...v1.2.1) (2026-12-10)
 
 
