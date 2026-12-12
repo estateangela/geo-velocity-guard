@@ -1,7 +1,7 @@
 name: Deploy
 
 # main -> CI -> build image once -> staging -> smoke -> (approval) -> production -> smoke
-# Hosting: Render (free web services, render.yaml) + Neon Postgres (main / staging branches).
+# Hosting: Render (free web services, render.yaml) + Neon Postgres (production / staging branches).
 # The same image digest is promoted; production never gets a fresh build.
 on:
   push:
@@ -9,14 +9,36 @@ on:
     paths-ignore: ["**.md", "docs/**"]
   workflow_dispatch:
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
+# No workflow-level concurrency: a run parked at the production approval used
+# to block every later run. Instead, `supersede` cancels older runs that have
+# not started deploying, and each environment has its own queue below.
 
 permissions:
   contents: read
 
 jobs:
+  supersede:
+    # Cancel older Deploy runs that are still queued or waiting for approval;
+    # their version is stale. Runs that are actively deploying are left alone.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for status in waiting pending queued requested; do
+            gh run list -R "$REPO" --workflow deploy.yml --status "$status" -L 50 \
+              --json databaseId --jq ".[] | select(.databaseId < $RUN_ID) | .databaseId"
+          done | sort -u | while read -r id; do
+            echo "Cancelling superseded run $id"
+            gh run cancel "$id" -R "$REPO" || echo "::warning::could not cancel run $id"
+            echo "- cancelled superseded run [$id](https://github.com/$REPO/actions/runs/$id)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
   ci:
     uses: ./.github/workflows/ci.yml
 
@@ -58,8 +80,11 @@ jobs:
           cache-to: type=gha,mode=max
 
   staging:
-    needs: image
+    needs: [image, supersede]
     runs-on: ubuntu-latest
+    concurrency: # one deploy at a time per environment; never cancel one mid-flight
+      group: deploy-staging
+      cancel-in-progress: false
     environment:
       name: staging
       url: ${{ vars.STAGING_URL }}
@@ -80,6 +105,9 @@ jobs:
   production:
     needs: [image, staging]
     runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     # Add required reviewers to the "production" environment in repo settings
     # to turn this into a manual approval gate.
     environment:
