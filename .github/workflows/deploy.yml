@@ -68,7 +68,7 @@ jobs:
       - name: Deploy and wait for the new version
         # Pins the image CI built and tested, then waits until the service
         # itself reports that commit (cold starts included) before smoke tests.
-        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # main
+        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # v1.0.0
         with:
           url: ${{ vars.STAGING_URL }}
           deploy-hook: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -90,7 +90,7 @@ jobs:
       - name: Deploy and wait for the new version
         # Pins the image CI built and tested, then waits until the service
         # itself reports that commit (cold starts included) before smoke tests.
-        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # main
+        uses: estateangela/deploy-and-verify-action@09f8e3f74d6c232e3f19f5a34336367faa3997c9 # v1.0.0
         with:
           url: ${{ vars.PRODUCTION_URL }}
           deploy-hook: ${{ secrets.RENDER_DEPLOY_HOOK }}
