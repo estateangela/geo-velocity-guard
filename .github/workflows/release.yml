@@ -41,7 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag }}
-      MOVE_LATEST: ${{ github.event_name == 'workflow_dispatch' && inputs.latest || 'true' }}
+      # Not `cond && inputs.latest || 'true'`: when inputs.latest is false that
+      # expression falls through to 'true' and moves latest backwards.
+      MOVE_LATEST: ${{ github.event_name != 'workflow_dispatch' || inputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
